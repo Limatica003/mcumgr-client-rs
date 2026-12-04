@@ -143,7 +143,12 @@ pub struct ImageWriter<'s> {
 }
 
 impl ImageWriter<'_> {
-    pub fn new(image: Option<u8>, len: usize, hash: Option<&'_ [u8]>, upgrade: bool) -> ImageWriter<'_> {
+    pub fn new(
+        image: Option<u8>,
+        len: usize,
+        hash: Option<&'_ [u8]>,
+        upgrade: bool,
+    ) -> ImageWriter<'_> {
         ImageWriter {
             image,
             hash,
@@ -218,29 +223,42 @@ pub struct WriteImageChunkError {
     pub rsn: Option<String>,
 }
 
-
-pub fn get_state_response(sequence: u8, hash: String ) -> SmpFrame<GetImageStatePayload> {
-    let hash_bytes = hex::decode(&hash)
-        .expect("hash string is not valid hex");
+pub fn get_state_response(sequence: u8, hash: String) -> SmpFrame<GetImageStatePayload> {
+    let hash_bytes = hex::decode(&hash).expect("hash string is not valid hex");
 
     let bytebuf = ByteBuf::from(hash_bytes);
-    
-    SmpFrame::new(OpCode::ReadResponse, sequence, Group::ApplicationManagement, 0, 
-    GetImageStatePayload { 
-                images: vec![
-                    ImageState { 
-                            image: Some(0), 
-                            slot: 0, 
-                            version: "0".to_string(), 
-                            hash: Some(bytebuf), 
-                            bootable: true, 
-                            pending: false, 
-                            confirmed: true, 
-                            active: true, 
-                            permanent: true
-                        }
-                    ],
-                split_status: None 
-            }
+
+    SmpFrame::new(
+        OpCode::ReadResponse,
+        sequence,
+        Group::ApplicationManagement,
+        0,
+        GetImageStatePayload {
+            images: vec![
+                ImageState {
+                    image: Some(0),
+                    slot: 0,
+                    version: "0".to_string(),
+                    hash: Some(bytebuf),
+                    bootable: true,
+                    pending: false,
+                    confirmed: true,
+                    active: true,
+                    permanent: true,
+                },
+                ImageState {
+                    image: Some(0),
+                    slot: 1,
+                    version: "0".to_string(),
+                    hash: Some(vec![0u8; 32].into()),
+                    bootable: true,
+                    pending: false,
+                    confirmed: false,
+                    active: false,
+                    permanent: true,
+                },
+            ],
+            split_status: None,
+        },
     )
 }

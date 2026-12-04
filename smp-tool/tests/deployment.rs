@@ -36,7 +36,6 @@ async fn test_deployment() -> anyhow::Result<()> {
 }
 
 async fn is_fw_loader_active(client: &mut Client) -> anyhow::Result<bool> {
-    // Step 2 - Verify FW loader is running
     let image_state = client
         .get_img_state()
         .await
