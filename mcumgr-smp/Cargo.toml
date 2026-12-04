@@ -12,28 +12,24 @@ categories = ["embedded", "development-tools"]
 keywords = ["smp", "zephyr", "rtos", "mcumgr"]
 
 [dependencies]
-async-trait = {version = "0.1", optional = true}
-base64 = {version = "0.22", optional = true}
-btleplug = {version = "0.11", optional = true}
-ciborium = {version = "0.2", optional = true}
-crc = {version = "3.2", optional = true}
-futures = {version = "0.3", optional = true}
+async-trait = { version = "0.1", optional = true }
+base64 = { version = "0.22", optional = true }
+btleplug = { version = "0.11", optional = true }
+ciborium = { version = "0.2", optional = true }
+crc = { version = "3.2", optional = true }
+futures = { version = "0.3", optional = true }
 hex = "0.4.3"
-serde = {version = "1", features = ["derive"], optional = true}
-serde_bytes = {version = "0.11", optional = true}
-serialport = {version = "4.5", optional = true}
+serde = { version = "1", features = ["derive"], optional = true }
+serde_bytes = { version = "0.11", optional = true }
+serialport = { version = "4.5", optional = true }
 sha2 = "0.10.9"
 thiserror = "2.0"
-tokio = {version = "1.40", features = ["net"], optional = true}
-uuid = {version = "1.10", optional = true}
+tokio = { version = "1.40", features = ["net"], optional = true }
+uuid = { version = "1.10", optional = true }
 
 [features]
 async = ["tokio", "async-trait"]
-default = [
-  "transport-udp",
-  "payload-cbor",
-  "transport-udp-async",
-]
+default = ["transport-udp", "payload-cbor", "transport-udp-async"]
 payload-cbor = ["serde", "serde_bytes", "ciborium"]
 transport-ble-async = ["uuid", "btleplug", "async", "futures"]
 transport-serial = ["base64", "crc", "serialport"]

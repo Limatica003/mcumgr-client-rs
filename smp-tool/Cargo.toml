@@ -8,15 +8,15 @@ authors = ["Sascha Zenglein <zenglein@gessler.de>"]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-mcumgr-smp = {path = "../mcumgr-smp", features = ["transport-udp"]}
+mcumgr-smp = { path = "../mcumgr-smp", features = ["transport-udp"] }
 
-clap = {version = "4.5", features = ["derive"]}
+clap = { version = "4.5", features = ["derive"] }
 reedline = "0.33"
-serde = {version = "1.0", features = ["derive"]}
+serde = { version = "1.0", features = ["derive"] }
 sha2 = "0.10"
-tokio = {version = "1.40", features = ["macros", "net", "rt", "time"]}
+tokio = { version = "1.40", features = ["macros", "net", "rt", "time"] }
 tracing = "0.1"
-tracing-subscriber = {version = "0.3", features = ["env-filter"]}
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 hex = "0.4.3"
 anyhow = "1.0.100"
 cargo-bin = "0.3.0"

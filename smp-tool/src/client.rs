@@ -1,9 +1,9 @@
 // smp-tool/src/client.rs
 
 use core::time;
+use mcumgr_smp::application_management::GetImageStatePayload;
 use std::path::Path;
 use std::sync::atomic::{AtomicU8, Ordering};
-use mcumgr_smp::application_management::GetImageStatePayload;
 use tokio::net::ToSocketAddrs;
 
 use crate::ops::{os_grp, shell_grp};
@@ -53,7 +53,7 @@ impl Client {
     }
 
     pub async fn get_img_state(&mut self) -> Result<GetImageStatePayload> {
-        img_grp::get_img_state(self,self.next_seq()).await
+        img_grp::get_img_state(self, self.next_seq()).await
     }
 
     pub async fn flash(
@@ -84,9 +84,9 @@ impl Client {
         os_grp::echo(self, msg, seq).await
     }
 
-    pub async fn reset(&mut self) -> Result<()> {
+    pub async fn reset(&mut self, boot_mode: Option<u8>) -> Result<()> {
         let seq = self.next_seq();
-        os_grp::reset(self, seq).await
+        os_grp::reset(self, seq, boot_mode).await
     }
 
     // --------------- SHELL GRP ---------------

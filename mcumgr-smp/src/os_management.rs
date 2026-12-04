@@ -43,10 +43,15 @@ pub enum ResetResult {
 #[derive(Serialize, Deserialize, Debug)]
 pub struct ResetRequest {
     pub force: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub boot_mode: Option<u8>,
 }
 
-pub fn reset(sequence: u8, force: bool) -> SmpFrame<ResetRequest> {
-    let payload = ResetRequest { force: force as u8 };
+pub fn reset(sequence: u8, force: bool, boot_mode: Option<u8>) -> SmpFrame<ResetRequest> {
+    let payload = ResetRequest {
+        force: force as u8,
+        boot_mode,
+    };
 
     SmpFrame::new(WriteRequest, sequence, Group::Default, 5, payload)
 }

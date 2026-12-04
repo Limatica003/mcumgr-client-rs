@@ -28,9 +28,9 @@ pub async fn echo(transport: &mut Client, msg: String, sequence: u8) -> Result<(
     Ok(())
 }
 
-pub async fn reset(transport: &mut Client, sequence: u8) -> Result<()> {
+pub async fn reset(transport: &mut Client, sequence: u8, boot_mode: Option<u8>) -> Result<()> {
     let ret: SmpFrame<ResetResult> = transport
-        .transceive_cbor(&os_management::reset(sequence, false))
+        .transceive_cbor(&os_management::reset(sequence, false, boot_mode))
         .await?;
     debug!("{:?}", ret);
 

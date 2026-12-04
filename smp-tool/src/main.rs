@@ -60,7 +60,7 @@ enum OsCmd {
     /// Send an SMP Echo request
     Echo { msg: String },
     /// Send an SMP Reset request
-    Reset {},
+    Reset { boot_mode: Option<u8> },
 }
 
 #[derive(Subcommand, Debug)]
@@ -117,14 +117,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let addr = SocketAddr::new(ip, cli.udp_port);
 
-    let mut client = Client::new(addr, Some(time::Duration::from_millis(5000))).await?;
+    let mut client = Client::new(addr, Some(time::Duration::from_millis(cli.timeout_ms))).await?;
     match cli.command {
         // OS group
         Commands::Os(OsCmd::Echo { msg }) => {
             client.echo(msg).await?;
         }
-        Commands::Os(OsCmd::Reset {}) => {
-            client.reset().await?;
+        Commands::Os(OsCmd::Reset { boot_mode }) => {
+            client.reset(boot_mode).await?;
         }
 
         // Shell group
