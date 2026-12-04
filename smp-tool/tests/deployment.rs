@@ -6,7 +6,6 @@ use std::{
     net::SocketAddr,
     path::PathBuf,
     str::FromStr,
-    thread,
     time::{Duration, Instant},
 };
 
@@ -36,24 +35,66 @@ async fn test_deployment() -> anyhow::Result<()> {
     Ok(())
 }
 
+async fn is_fw_loader_active(client: &mut Client) -> anyhow::Result<bool> {
+    // Step 2 - Verify FW loader is running
+    let image_state = client
+        .get_img_state()
+        .await
+        .map_err(|e| anyhow::anyhow!(format!("get image state error: {e}")))?;
+
+    Ok(image_state
+        .images
+        .iter()
+        .any(|img| img.slot == 1 && img.active))
+}
+
 async fn deploy(addr: SocketAddr) -> anyhow::Result<()> {
     println!("Performing DFU on the endpoint: {}", addr);
 
     let bin_path = PathBuf::from_str("../smp-tool/tests/bin/zephyr.signed.bin").unwrap();
-    let fw_hash_hex = "ecf6b78b121af3a6ed7beaeacb78fc6c9a3be94fb9b2e84dbba14efa7a3e186b";
+    let fw_hash_hex = "734d6cd4b530e864866f42c7f221de037be9056e4019221259a654154be104d5";
 
     common::wait_until_online(addr).await?;
+    let mut client: Client = Client::new(addr, Some(time::Duration::from_millis(5000))).await?;
+
+    // Step 1 - Check current hash
     let hash: String = common::get_hash(addr, 0).await?;
     if fw_hash_hex == hash {
         println!("Already running the target firmware!");
+        if is_fw_loader_active(&mut client).await? {
+            println!("Fw loader is active! switching to application");
+            client.reset(None).await?;
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            common::wait_until_online(addr).await?;
+            if is_fw_loader_active(&mut client).await? {
+                panic!("App could not be activated");
+            }
+        }
         return Ok(());
     }
 
-    println!("Uploading the image into slot1");
+    // Step 2 - Switch to FW Loader
+    if !is_fw_loader_active(&mut client).await? {
+        let res: Result<(), String> = client
+            .reset(Some(1))
+            .await
+            .map_err(|e| format!("reset error: {e}"));
 
-    let deadline = Instant::now() + Duration::from_secs(20);
-    let mut client = Client::new(addr, Some(time::Duration::from_millis(5000))).await?;
+        if let Err(e) = res {
+            panic!("reset step failed: {e}");
+        }
+
+        tokio::time::sleep(Duration::from_secs(1)).await; // wait after reboot
+        common::wait_until_online(addr).await?;
+
+        if !is_fw_loader_active(&mut client).await? {
+            panic!("fw loader is not running");
+        }
+    }
+
+    // Step 3 - Image upload
     // Upload with retry mechanism
+    let deadline = Instant::now() + Duration::from_secs(20);
     loop {
         let res: std::result::Result<(), String> = client
             .flash(None, &bin_path, 256, false, fw_hash_hex)
@@ -74,21 +115,9 @@ async fn deploy(addr: SocketAddr) -> anyhow::Result<()> {
         }
     }
 
-    thread::sleep(Duration::from_secs(1)); // wait after image upload
-    println!("Labeling for testing..");
-
-    // label for test + reset via ops
+    // Step 4 - Switch back to app
     let res: Result<(), String> = client
-        .test_next_boot(&fw_hash_hex)
-        .await
-        .map_err(|e| format!("test_next_boot error: {e}"));
-    println!("Rebooting");
-
-    if let Err(e) = res {
-        panic!("image test next boot step failed: {e}");
-    }
-    let res: Result<(), String> = client
-        .reset()
+        .reset(None)
         .await
         .map_err(|e| format!("reset error: {e}"));
 
@@ -96,28 +125,11 @@ async fn deploy(addr: SocketAddr) -> anyhow::Result<()> {
         panic!("reset step failed: {e}");
     }
 
-    thread::sleep(Duration::from_secs(1)); // wait after reboot
-
+    tokio::time::sleep(Duration::from_secs(1)).await; // wait after reboot
     common::wait_until_online(addr).await?;
 
-    thread::sleep(Duration::from_secs(1)); // wait before confirming
-    println!("Confirming...");
-
-    let res: Result<(), String> = client
-        .confirm(&fw_hash_hex)
-        .await
-        .map_err(|e| format!("confirm error: {e}"));
-    if let Err(e) = res {
-        panic!("confirm step failed: {e}");
-    }
-
-    let res: Result<(), String> = client
-        .info()
-        .await
-        .map_err(|e| format!("app info error: {e}"));
-
-    if let Err(e) = res {
-        panic!("app final info step failed: {e}");
+    if is_fw_loader_active(&mut client).await? {
+        panic!("Application is not active");
     }
 
     Ok(())
